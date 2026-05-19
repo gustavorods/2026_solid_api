@@ -24,7 +24,7 @@ yarn dev
 
 ## How the concepts are applied
 <details>  
-<summary>How was this applied in `MailtrapMailProvider.ts`</summary>  
+<summary>How was this applied in MailtrapMailProvider.ts</summary>  
 
 ### `MailtrapMailProvider.ts`
 ```typescript
@@ -100,7 +100,7 @@ This allows different implementations to be replaced without breaking the applic
 
 As long as all implementations respect the interface contract.
 
-Example:
+**Example:**
 ```typescript
 findByEmail(email: string): Promise<User>
 save(user: User): Promise<void>
@@ -199,7 +199,7 @@ then it would violate ISP because classes would be forced to implement methods t
 </details>
 
 <details>
-  <summary>How was this applied in `CreateUserCase.ts`</summary>
+  <summary>How was this applied in CreateUserCase.ts</summary>
 
 ## `CreateUserCase.ts`
 ```typescript
@@ -407,5 +407,181 @@ const createUserUseCase = new CreateUserUseCase(
 This is the core idea of DIP:
 
 > “Depend on abstractions, not concretions.”
+
+</details>
+
+<details>
+  <summary>How was this applied in CreateUserController.ts</summary>
+
+## `CreateUserController.ts`
+```typescript
+import { Request, Response } from "express";
+import { CreateUserUseCase } from "./CreateUserUseCase.js";
+
+export class CreateUserController {
+    constructor(
+        private createUserUseCase: CreateUserUseCase,
+    ) {}
+
+    async handle(request: Request, response: Response): Promise<Response> {
+        const { name, email, password } = request.body; 
+
+        try {
+            await this.createUserUseCase.execute({
+                name,
+                email,
+                password,
+            });
+
+            return response.status(200).send();
+        } catch (err) {
+            if (err instanceof Error) {
+                return response.status(401).json({
+                    message: err.message
+                });
+            }
+
+            return response.status(500).json({
+                message: "Unexpected error."
+            });
+        }
+    }
+}
+```
+
+## Concepts:
+
+### S — Single Responsibility Principle (SRP)
+
+The `CreateUserController` has only one responsibility:
+
+- handle the HTTP request/response flow for user creation.
+
+Its responsibilities are:
+
+- receive request data,
+- call the use case,
+- return an HTTP response,
+- handle HTTP errors.
+
+It does not:
+
+- contain business rules,
+- access the database,
+- send emails,
+- validate repository logic.
+
+All business logic is delegated to `CreateUserUseCase`.
+
+This keeps the controller thin and focused only on transport layer concerns.
+
+---
+
+### O — Open/Closed Principle (OCP)
+
+The controller is open for extension but closed for modification.
+
+For example, you could:
+
+- add middleware,
+- create another controller,
+- change the use case implementation,
+
+without modifying the controller structure itself.
+
+**Example:**
+
+```typescript
+class CreateAdminUserUseCase
+class CreateCustomerUserUseCase
+```
+
+The controller can work with any compatible use case structure.
+
+---
+
+### L — Liskov Substitution Principle (LSP)
+
+```typescript
+private createUserUseCase: CreateUserUseCase
+```
+
+This is not a perfect LSP example because the controller depends directly on a concrete class instead of an abstraction/interface.
+
+A more SOLID-friendly approach would be:
+
+```typescript
+private createUserUseCase: ICreateUserUseCase
+```
+
+That way, different implementations could replace each other without breaking the controller.
+
+**Example:**
+
+```typescript
+class CreateUserUseCase
+class MockCreateUserUseCase
+class CreateUserUseCaseCached
+```
+
+All could be substituted safely if they respected the same contract.
+
+Right now, LSP is only partially applied.
+
+---
+
+### I — Interface Segregation Principle (ISP)
+
+ISP is not strongly visible here because the controller does not implement interfaces.
+
+However, the controller interacts with a very focused dependency:
+
+```typescript
+createUserUseCase.execute()
+```
+
+Instead of depending on a huge service with unrelated methods.
+
+That already helps keep responsibilities separated.
+
+---
+
+### D — Dependency Inversion Principle (DIP)
+```typescript
+constructor(
+    private createUserUseCase: CreateUserUseCase,
+) {}
+```
+
+Dependency Injection is being applied because the dependency is injected through the constructor.
+
+However, this is only a partial DIP implementation because the controller still depends on a concrete class:
+
+```typescript
+CreateUserUseCase
+```
+
+instead of an abstraction/interface.
+
+A stronger DIP approach would be:
+
+```typescript
+interface ICreateUserUseCase {
+   execute(data: ICreateUserRequestDTO): Promise<void>
+}
+```
+
+Then:
+
+```typescript
+private createUserUseCase: ICreateUserUseCase
+```
+
+This would reduce coupling even more and improve:
+
+- testing,
+- scalability,
+- mocking,
+- maintainability.
 
 </details>
