@@ -24,9 +24,9 @@ yarn dev
 
 ## How the concepts are applied
 <details>  
-<summary>Click to expand</summary>  
+<summary>How was this applied in `MailtrapMailProvider.ts`</summary>  
 
-### `MailtrapMailProvider.ts``
+### `MailtrapMailProvider.ts`
 ```typescript
 import Mail from "nodemailer/lib/mailer/index.js";
 import { IMailProvider, IMessage } from "../IMailProvider.js";
@@ -196,4 +196,216 @@ interface IRepository {
 
 then it would violate ISP because classes would be forced to implement methods that may not make sense for them.
   
+</details>
+
+<details>
+  <summary>How was this applied in `CreateUserCase.ts`</summary>
+
+## `CreateUserCase.ts`
+```typescript
+import { User } from "../../entities/User.js";
+import { IMailProvider } from "../../providers/IMailProvider.js";
+import { iUsersRepostiory } from "../../repositories/IUsersRepository.js";
+import { ICreateUserRequestDTO } from "./CreateUserDTO.js";
+
+export class CreateUserUseCase {
+    
+    constructor(
+        private usersRepository: iUsersRepostiory,
+        private mailProvider: IMailProvider,
+    ) {
+        
+    }
+  
+    async execute(data: ICreateUserRequestDTO) {
+        const userAlreadyExists = await this.usersRepository.findByEmail(data.email);
+
+        if (userAlreadyExists) {
+            throw new Error("User already exists");
+        }
+
+        const user = new User(data);
+
+        await this.usersRepository.save(user);  
+
+        await this.mailProvider.sendMail({
+            to: {
+                name: data.name,
+                email: data.email,
+            },
+            from: {
+                name: "Solid API",
+                email: "solid@api.com",
+            },
+            subject: "Welcome to Solid API",
+            body: `Hello ${data.name}, welcome to Solid API!`,
+        });
+     }
+}
+```
+
+## Concepts:
+
+### S — Single Responsibility Principle (SRP)
+The `CreateUserUseCase` class has a single business responsibility:
+
+- handle the user creation flow.
+
+Even though it performs multiple actions, they are all part of the same use case:
+
+- validate if the user already exists,
+- create the user,
+- save the user,
+- send a welcome email.
+
+The class does not:
+
+- know how the database works,
+- know how emails are sent internally,
+- handle HTTP requests,
+- manage routes or controllers.
+
+Each responsibility is delegated to specialized layers.
+
+---
+
+### O — Open/Closed Principle (OCP)
+
+The code is open for extension but closed for modification.
+
+For example, you can extend the application by creating new implementations:
+
+```typescript.ts
+class MongoUsersRepository
+class PrismaUsersRepository
+class GmailMailProvider
+class SESMailProvider
+```
+
+without changing the `CreateUserUseCase`.
+
+Because the class depends on abstractions instead of concrete implementations.
+
+---
+
+### L — Liskov Substitution Principle (LSP)
+
+```typescript
+private usersRepository: iUsersRepository,
+private mailProvider: IMailProvider,
+```
+
+Any class that respects these contracts can replace the current implementation without breaking the system.
+
+**Examples:**
+
+```typescript
+new PostgresUsersRepository()
+new MongoUsersRepository()
+```
+
+or:
+
+```typescript
+new MailtrapMailProvider()
+new GmailMailProvider()
+```
+
+As long as they implement the expected behavior defined by the interfaces.
+
+The important part of LSP is:
+
+> implementations must be interchangeable without affecting application correctness.
+
+---
+
+### I — Interface Segregation Principle (ISP)
+
+The interfaces are small and focused.
+
+**Example:**
+
+```typescript
+interface IMailProvider {
+   sendMail(): Promise<void>
+}
+```
+
+and:
+
+```typescript
+interface iUsersRepository {
+   findByEmail()
+   save()
+}
+```
+
+Each interface exposes only the methods necessary for that responsibility.
+
+This avoids forcing classes to implement unrelated methods.
+
+A bad example would be:
+
+```typescript
+interface IService {
+   sendMail()
+   saveUser()
+   generateReport()
+   uploadImage()
+}
+```
+
+That would violate ISP because classes would depend on methods they do not use.
+
+---
+
+### D — Dependency Inversion Principle (DIP)
+```typescript
+constructor(
+    private usersRepository: iUsersRepostiory,
+    private mailProvider: IMailProvider,
+)
+```
+
+The high-level module (`CreateUserUseCase`) does not depend on low-level implementations.
+
+It depends only on abstractions.
+
+❌ Wrong:
+
+```typescript
+private usersRepository = new PostgresUsersRepository()
+private mailProvider = new MailtrapMailProvider()
+```
+
+✅ Correct:
+
+```typescript
+private usersRepository: iUsersRepository
+private mailProvider: IMailProvider
+```
+
+This makes the application:
+
+- less coupled,
+- easier to test,
+- easier to maintain,
+- easier to scale.
+
+The concrete implementations are injected externally:
+
+```typescript
+const usersRepository = new PostgresUsersRepository();
+const mailProvider = new MailtrapMailProvider();
+
+const createUserUseCase = new CreateUserUseCase(
+    usersRepository,
+    mailProvider
+);
+```
+
+This is the core idea of DIP:
+
+> “Depend on abstractions, not concretions.”
+
 </details>
