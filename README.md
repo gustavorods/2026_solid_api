@@ -1,11 +1,11 @@
 # SOLID API 
 #### Tagline: Project focused on applying SOLID principles.
 
-## Language / Idioma
+## Language 
 
-- [English](#solid-api)
-- [Portuguese](./README_PORTUGUESE.md)
-- [Spanish](./README_SPANISH.md)
+- [🇺🇸 English](#solid-api)
+- [🇧🇷 Portuguese](./README_PORTUGUESE.md)
+- [🇪🇸 Spanish](./README_SPANISH.md)
 
 ## Description
 This project simulates a user registration system using a fictional **PostgreSQL** database and email sending with **Nodemailer** and **Mailtrap.** 
