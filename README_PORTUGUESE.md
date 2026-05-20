@@ -1,6 +1,6 @@
 # SOLID API 
 #### Tagline: Projeto focado na aplicação dos princípios SOLID.
- 
+
 ## Descrição
 Este projeto simula um sistema de registro de usuários usando um banco de dados fictício **PostgreSQL** e envio de emails com **Nodemailer** e **Mailtrap.** 
 
@@ -37,11 +37,11 @@ export class MailtrapMailProvider implements IMailProvider {
 
     constructor() {
         this.transporter = nodemailer.createTransport({
-            host: "sandbox.smtp.mailtrap.io",
+            host: "YOUR_HOST",
             port: 2525,
             auth: {
-                user: "e0160016be83fa",
-                pass: "c6b123cb897f59"
+                user: "YOUR_USER",
+                pass: "YOUR_PASSWORD"
             }
         })
     }
@@ -585,3 +585,6 @@ Isso reduziria o acoplamento ainda mais e melhoraria:
 - manutenibilidade.
 
 </details>
+
+## Licença
+Este projeto está licenciado sob a Licença MIT.
