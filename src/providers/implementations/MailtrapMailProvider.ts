@@ -7,11 +7,11 @@ export class MailtrapMailProvider implements IMailProvider {
 
     constructor() {
         this.transporter = nodemailer.createTransport({
-            host: "sandbox.smtp.mailtrap.io",
+            host: "YOUR_HOST",
             port: 2525,
             auth: {
-                user: "e0160016be83fa",
-                pass: "c6b123cb897f59"
+                user: "YOUR_USER",
+                pass: "YOUR_PASS"
             }
         })
     }
